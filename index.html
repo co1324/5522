@@ -59,7 +59,7 @@
 
         .message {
             display: flex;
-            max-width: 85%;
+            max-width: 100%;
             opacity: 0;
             transform: translateY(10px);
             animation: fadeInUp 0.4s forwards;
@@ -98,13 +98,31 @@
             line-height: 1.5;
             position: relative;
             word-break: break-all;
+            max-width: 260px;
         }
 
-        .left .bubble { background-color: white; color: black; }
-        .right .bubble { background-color: #fee500; color: black; }
+        .left .bubble { background-color: white; color: black; border-top-left-radius: 0; }
+        .right .bubble { background-color: #fee500; color: black; border-top-right-radius: 0; }
 
         .sender-name { font-size: 11px; color: #444; margin-bottom: 2px; }
-        .time { font-size: 9px; color: #666; align-self: flex-end; margin: 0 4px; }
+        
+        .msg-info {
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
+            margin: 0 4px;
+            min-width: 45px;
+        }
+
+        .unread-num {
+            font-size: 10px;
+            color: #fee500;
+            font-weight: bold;
+            line-height: 1;
+            margin-bottom: 2px;
+        }
+
+        .time { font-size: 9px; color: #666; line-height: 1; }
 
         .formula-card {
             background: rgba(255, 255, 255, 0.95);
@@ -114,6 +132,7 @@
             border-left: 5px solid #ff4757;
             opacity: 0;
             animation: fadeInUp 0.5s forwards;
+            align-self: stretch;
         }
 
         .input-area {
@@ -186,8 +205,7 @@
         { sender: "시스템", side: "center", type: "formula", title: "💰 회사 총 자산 (전력량)", content: "W = P × t = VIt = I<sup>2</sup>Rt", desc: "단위: [J] 또는 [Wh]. 프로젝트 유지 시간(t)이 곱해져야 비로소 가치가 생깁니다." },
         { sender: "전력량 부장 (W)", side: "left", color: "#8e44ad", text: "이 에너지를 열량으로 환산하려면 0.24를 곱하게. H = 0.24W = 0.24Pt. 이번 인사고과에 반영할 테니 숙지하도록.", type: "chat" },
         { sender: "저항 사원 (R)", side: "left", color: "#1e90ff", text: "하... 역시 부장님 카리스마. 혹시 오늘 너무 힘든데 회로 단락(Short) 시키고 퇴근하면 안 될까요? 😴", type: "chat" },
-        { sender: "전압 과장 (V)", side: "left", color: "#ff4757", text: "저항 사원! 단락 시키면 회사 폭발해!! 무조건 네 자리 지키면서 안전하게 흐르게 보조해!! 😡", type: "chat" },
-        { sender: "전류 대리 (I)", side: "right", color: "#2ed573", text: "과장님 진정하십시오. 제가 잘 조율하겠습니다. 여러분, 오늘도 안전하게 퇴근합시다! ⚡💡", type: "chat" }
+        { sender: "전압 과장 (V)", side: "left", color: "#ff4757", text: "저항 사원! 단락 시키면 회사 폭발해!! 무조건 네 자리 지키면서 안전하게 흐르게 보조해!! 😡", type: "chat" }
     ];
 
     const chatBox = document.getElementById('chat-box');
@@ -196,16 +214,26 @@
         messages.forEach((msg, index) => {
             let msgHtml = '';
             const delay = index * 0.4;
+            const isLastTwo = index >= messages.length - 2;
+            const isRight = msg.side === 'right';
+            
+            // 시간 설정: 마지막 두 개는 5:55, 나머지는 순차적
+            const timeStr = isLastTwo ? "오후 5:55" : `오후 3:1${index % 10}`;
+            // 안 읽은 숫자: 마지막 두 개에만 '3' 표시
+            const unreadStr = isLastTwo ? `<span class="unread-num">3</span>` : '';
 
             if (msg.type === "chat") {
                 msgHtml = `
                     <div class="message ${msg.side}" style="animation-delay: ${delay}s">
                         <div class="profile-img" style="background-color: ${msg.color}">${msg.sender[0]}</div>
-                        <div>
-                            <div class="sender-name">${msg.sender}</div>
-                            <div class="flex ${msg.side === 'right' ? 'flex-row-reverse' : ''}">
+                        <div class="flex flex-col ${isRight ? 'items-end' : 'items-start'}">
+                            <div class="sender-name ${isRight ? 'text-right' : 'text-left'}">${msg.sender}</div>
+                            <div class="flex ${isRight ? 'flex-row-reverse' : ''} items-end">
                                 <div class="bubble shadow-sm">${msg.text}</div>
-                                <span class="time">오후 3:1${index % 10}</span>
+                                <div class="msg-info ${isRight ? 'items-end' : 'items-start'}">
+                                    ${unreadStr}
+                                    <span class="time">${timeStr}</span>
+                                </div>
                             </div>
                         </div>
                     </div>
@@ -222,6 +250,8 @@
             chatBox.insertAdjacentHTML('beforeend', msgHtml);
         });
 
+        // 마지막 대사가 "퇴근하면 안 될까요?"와 "회사 폭발해!!"이므로 
+        // 전류 대리가 읽지 않고 지켜보는 듯한 여운을 줍니다.
         setTimeout(() => {
             chatBox.scrollTo({ top: chatBox.scrollHeight, behavior: 'smooth' });
         }, messages.length * 400 + 500);
